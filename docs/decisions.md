@@ -452,3 +452,34 @@ has built can be broken by one.
 stamped into every consumer's generated module, so a bump fails each consumer's `generate --check`
 on its next upgrade, for a change that requires nothing of them. A gate that goes red for nothing is
 a gate people learn to skip.
+
+---
+
+## D-016. A clause may wrap onto an indented line below it
+
+**Date:** 2026-11-28
+**Status:** decided
+
+A clause too long for one line was wrapped by its author onto the next line, indented deeper. The
+parser read that line as the end of the scenario: the clause was cut at the wrap and every clause
+after it was dropped. Nothing reported it. The review queue showed a shorter scenario, and a
+journey bound to the generated module was told it had proved the scenario when it had proved only
+the clauses before the wrap.
+
+**Decided:** the line directly below a clause, not blank, indented deeper than the clause, and not
+a line with a meaning of its own (a step, a scenario, a tag line, a heading, a comment, a fence, a
+table row or a doc string), continues the clause. The generated clause joins the two with one
+space. A blank line or a line at the clause's own indent still ends it.
+
+**Alternatives weighed.**
+
+- *Refuse a wrapped clause, so the author joins it.* Rejected: wrapping a long sentence is what a
+  writer does at a fixed line width, and the documents are read by people first. A refusal would
+  push every long clause into one line no reviewer can read without scrolling.
+- *Treat any following non-blank line as a continuation.* Rejected: a paragraph of prose directly
+  under a scenario with no fence would be read into its last clause.
+
+**Versioning.** Standard 1.4.1, a patch: a defect fix that changes emitted content (the full
+clause, and the clauses the wrap used to drop) without changing its shape. A consumer whose
+documents held a wrapped clause regenerates, and a journey bound to the old, cut clause stops
+compiling, which is the point: it was citing a clause the document did not say.
