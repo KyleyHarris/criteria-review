@@ -210,3 +210,66 @@ test('a note records the byte span of its own comment', () => {
   assert.equal(after.notes.length, 0);
   assert.deepEqual(after.steps, ['Given a']);
 });
+
+// What these guard (D-016): a clause too long for one line wraps onto an indented line below it.
+// Read as the end of the scenario, the wrap cut the clause short and dropped every clause after
+// it, so a generated module held a shorter scenario than its document and a journey bound to it
+// proved less than the document said, with nothing on screen to show it.
+test('a clause wrapped onto an indented line keeps its continuation and the clauses after it', () => {
+  const doc = [
+    '### Feature: Export',
+    '```gherkin',
+    '@EXP-001 @status:proposed',
+    'Scenario: The export quotes every cell',
+    '  Given a product whose display name begins with an equals sign',
+    '  When the user exports the product list',
+    '  Then every cell in the file is enclosed in double quotes, so a name beginning with =, +,',
+    '    - or @ is written as quoted text',
+    '  And the file opens with one row per product',
+    '',
+    '@EXP-002 @status:proposed',
+    'Scenario: The next scenario is untouched',
+    '  Given a',
+    '    wrapped clause at the end of a scenario',
+    '```',
+  ].join('\n');
+
+  const [first, second] = parseDocument(doc, 'doc.md');
+  assert.deepEqual(first.steps, [
+    'Given a product whose display name begins with an equals sign',
+    'When the user exports the product list',
+    'Then every cell in the file is enclosed in double quotes, so a name beginning with =, +, - or @ is written as quoted text',
+    'And the file opens with one row per product',
+  ]);
+  assert.equal(second.id, 'EXP-002');
+  assert.deepEqual(second.steps, ['Given a wrapped clause at the end of a scenario']);
+});
+
+test('only the line directly under a clause, indented deeper, continues it', () => {
+  const doc = [
+    'Scenario: Prose after a blank line is not a continuation',
+    '  Given a',
+    '',
+    '    an indented paragraph after a blank line',
+    '',
+    'Scenario: A line at the clause indent is not a continuation',
+    '  Given b',
+    '  not a step, at the same indent',
+    '',
+    'Scenario: A tag line, a table row and a comment keep their own meaning',
+    '  Given c',
+    '    | a | table |',
+    '',
+    '@NEXT-001 @status:proposed',
+    'Scenario: Next',
+    '  Given d',
+    '    <!-- intent: docs/x.md:1 -->',
+  ].join('\n');
+
+  const scenarios = parseDocument(doc, 'doc.md');
+  assert.deepEqual(
+    scenarios.map((s) => s.steps),
+    [['Given a'], ['Given b'], ['Given c'], ['Given d']]
+  );
+  assert.equal(scenarios[3].id, 'NEXT-001');
+});
