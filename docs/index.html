@@ -490,6 +490,18 @@
    "question": "What does this cast reach? If it calls or reads something a person could not press or see, drive the control instead: a test that calls the handler passes when the control is no longer wired to it. If it only shapes a fixture, say so."
   },
   {
+   "id": "call-past-interface",
+   "kind": "question",
+   "title": "Code run inside the page in place of using it",
+   "question": "What does this run inside the page? If it calls a handler, sets state or reads something a person could not press or see, drive the control instead. If it only reads what is drawn, or prepares something the scenario is not about, say so."
+  },
+  {
+   "id": "dispatched-event",
+   "kind": "question",
+   "title": "An event sent straight to an element",
+   "question": "Could a person cause this event with the control in the state it is in? An event sent directly skips the disabled and busy checks the control makes before it sends one itself. Press or type instead. If this is how the test environment types into a field, say so."
+  },
+  {
    "id": "assertion-in-branch",
    "kind": "question",
    "title": "An assertion inside a branch on a value the test holds",

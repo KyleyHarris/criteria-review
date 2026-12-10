@@ -641,3 +641,39 @@ counted where files were counted before.
 **Versioning.** The standard version does not move (D-015): the emitted shape, the tags and
 the statuses are unchanged, and nothing fails without `--strict`.
 
+---
+
+## D-020. Two more questions for reaching past the interface, and one form for every reason
+
+**Decision.** The audit gains two questions that never fail anything: `call-past-interface`,
+for code run inside the page (`evaluate` and its relatives), and `dispatched-event`, for an
+event sent straight to an element. The three rules about using the interface as a person
+does state their reasons in the audit's own comment form, naming the check that found the
+line, or the rule where no check did: `call-past-interface`, `press-not-possible`,
+`absence-unproven`. The rule about asserting an absence now also covers an absence asserted
+before the answer could have arrived.
+
+**Why.** A test can reach what no person can without a cast and without a click: by running
+code in the page, or by sending a control's own event by hand, which skips the disabled and
+busy checks the control makes first. Neither was visible to the audit, and both let a test
+pass against a control that would refuse a person. The reason form had no name to give for
+rules with no check, so reasons were written in whatever shape came to hand and no reader
+or tool could tell a decision from an oversight.
+
+**Alternatives weighed.**
+
+- *Make either one a rule.* Rejected: reading a drawn value through the page is ordinary,
+  and in a test environment with no keyboard a hand-sent input event is how a field is
+  typed into. A rule would be answered by a reason on most lines, which trains people to
+  write reasons without reading them.
+- *Ask only inside a journey clause.* Rejected: the helper a clause calls is where these
+  usually sit, and text cannot follow the call.
+- *Accept any comment as a reason for the rules with no check.* Rejected: one form is what
+  lets a reviewer search for every stated exception, and lets a later check pick the
+  reasons up without rewriting them.
+- *A check for a press on a disabled control.* Not possible from text: whether a control is
+  enabled is a fact about the running page.
+
+**Versioning.** The standard version does not move (D-015): two questions that fail nothing
+and a clarified rule ask nothing new of a conforming consumer. The package is 0.16.0.
+

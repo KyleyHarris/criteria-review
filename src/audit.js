@@ -29,100 +29,12 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { toPosixPath } from './scan.js';
 import { maskSource, lineStarts, lineAt, closeOf, skipSpace } from './mask.js';
+import { CHECKS, checkById } from './audit-checks.js';
 
 const run = promisify(execFile);
 
-/**
- * The checks, in the order they are reported.
- *
- * `kind` is the whole severity model. A `rule` is something the standard already bans in
- * its own words; an added instance with no stated reason fails `--strict`. A `question` is
- * a place where the pattern is often harmless and sometimes the whole problem, so it is put
- * to the reviewer and never fails anything.
- */
-export const CHECKS = [
-  {
-    id: 'clause-without-assertion',
-    kind: 'rule',
-    title: 'An outcome clause whose body asserts nothing',
-    question:
-      'This Then (or the And after it) has no assertion in its body, so the journey passes whatever the software did. ' +
-      'Assert the outcome the clause names. If a helper asserts it, name the helper in the reason.',
-  },
-  {
-    id: 'conditional-assertion',
-    kind: 'rule',
-    title: 'An assertion that only runs when the software is in one state',
-    question:
-      'The condition reads the running software, and the assertion inside the branch does not run when it is false, so the test passes when the thing it checks is absent. ' +
-      'Assert the one outcome expected. If the state is genuinely optional, that is two scenarios.',
-  },
-  {
-    id: 'fixed-sleep',
-    kind: 'rule',
-    title: 'A fixed pause',
-    question:
-      'What is this waiting for? Wait on that condition. ' +
-      'If the pause leaves room for something that must NOT happen, the reason says what.',
-  },
-  {
-    id: 'tautology',
-    kind: 'rule',
-    title: 'An assertion on a constant',
-    question: 'This cannot fail. Assert something the software produced.',
-  },
-  {
-    id: 'no-failure-record',
-    kind: 'rule',
-    title: 'A journey with no record of having been seen to fail',
-    question:
-      'No "Proved red by <what was broken>" comment directly above this journey. Break the behaviour it guards, watch it fail on its own assertion, restore, and record the mutation above the journey. ' +
-      'A record that does not say what was broken cannot be replayed, and does not count.',
-  },
-  {
-    id: 'cast-past-type',
-    kind: 'question',
-    title: 'A cast that switches the type system off',
-    question:
-      'What does this cast reach? If it calls or reads something a person could not press or see, drive the control instead: ' +
-      'a test that calls the handler passes when the control is no longer wired to it. If it only shapes a fixture, say so.',
-  },
-  {
-    id: 'assertion-in-branch',
-    kind: 'question',
-    title: 'An assertion inside a branch on a value the test holds',
-    question:
-      'Which cases reach this assertion, and does every case assert something? ' +
-      'A case that takes the other branch and asserts nothing is a test that cannot fail for that case.',
-  },
-  {
-    id: 'mock-in-test',
-    kind: 'question',
-    title: 'A module replaced with a mock',
-    question:
-      'Is the mocked module in the path this test is meant to prove? A test that mocks what it is testing proves the mock. ' +
-      'Mock only what cannot run locally, and say why.',
-  },
-  {
-    id: 'failure-record-unchanged',
-    kind: 'question',
-    // Exists only against a base: it is a property of a change, never of a tree.
-    ofChange: true,
-    title: 'A journey that changed under a failure record that did not',
-    question:
-      'Does the recorded mutation still turn this journey red after the change? Break it again and update the record, or say why the old proof still covers what changed.',
-  },
-  {
-    id: 'large-file-growth',
-    kind: 'question',
-    ofChange: true,
-    title: 'A large file that this change made larger',
-    question:
-      'Name what in this file could move out with this change, or say why it belongs together.',
-  },
-];
-
-const BY_ID = new Map(CHECKS.map((c) => [c.id, c]));
+// Re-exported so callers keep one module to import the audit from.
+export { CHECKS, checkById };
 
 /** What counts as an assertion when asking whether a branch holds one. */
 const ASSERTION = /\bexpect\w*\s*[.(<]|\bassert\w*\s*[.(]/;
@@ -210,6 +122,14 @@ export function auditTestFile(text, file) {
   each(/\bas\s+unknown\s+as\b|\bas\s+any\b/g, (m) => add('cast-past-type', m.index, m.index));
 
   each(/\b(?:vi|jest)\.(?:mock|doMock)\s*\(/g, (m) => add('mock-in-test', m.index, m.index));
+
+  // Two ways a test reaches the software without a cast and without a click, so neither
+  // the cast question nor a reader looking for presses sees them. Running code in the page
+  // can call what no control is wired to; sending an event by hand skips the guard a
+  // control applies before it sends the same event. Both are often legitimate (reading
+  // what is drawn, typing in an environment with no keyboard), so: questions.
+  each(/\.(?:evaluate(?:Handle|All)?|\$\$?eval)\s*\(/g, (m) => add('call-past-interface', m.index, m.index));
+  each(/\.dispatchEvent\s*\(/g, (m) => add('dispatched-event', m.index, m.index));
 
   // The value under test is a constant the test wrote, so the matcher compares the test
   // with itself. A bare name is not matched: `expect(count)` may hold anything. A string
@@ -568,9 +488,5 @@ export function scorecard(findings) {
 
 /** What `--strict` fails on: an added instance of a banned pattern, with no reason beside it. */
 export function blocking(findings) {
-  return findings.filter((f) => f.added && !f.reason && BY_ID.get(f.check)?.kind === 'rule');
-}
-
-export function checkById(id) {
-  return BY_ID.get(id);
+  return findings.filter((f) => f.added && !f.reason && checkById(f.check)?.kind === 'rule');
 }
