@@ -203,6 +203,28 @@ without this tool present.
 
 Full contract: [`docs/standard/emit-contract.md`](docs/standard/emit-contract.md).
 
+### Auditing the test code
+
+```bash
+criteria-review audit                          # count across the whole tree
+criteria-review audit --since main             # what this change added, as questions
+criteria-review audit --since main --strict    # fail on an added, unexplained banned pattern
+```
+
+The generated clauses make a skipped clause a compile error. They say nothing about a clause
+whose body asserts nothing, an assertion that only runs when a condition holds, a timed pause,
+or a test that casts past the type system to call something no person could press. The audit
+reads the test code for those, and for large files a change made larger.
+
+It lists only what the change added, each as a question beside a named line, and counts the
+rest without failing on it, so it can be wired into a gate on a suite that already holds
+hundreds. A reason stated in a comment beside a line (`// audit: fixed-sleep - why`) is the way
+through for the cases that are right in context. It reads text, not behaviour: a clean result
+never means the tests are adequate.
+
+Checks and limits: section 11 of
+[`docs/standard/04-playwright-journeys.md`](docs/standard/04-playwright-journeys.md).
+
 ### In the UI
 
 `j`/`k` move through the queue, `a` accepts, `v` marks verified, `n` adds a note, `f` fullscreens
@@ -277,14 +299,24 @@ prove it did what it claimed restores the file and reports an error.
 The server binds to loopback only. It reads and writes your documents and is not something to
 expose on a network interface.
 
+## The lifecycle at a glance
+
+[`docs/index.html`](docs/index.html) is a visual model of the standard: the stages a piece of
+work walks, who stands at each gate, the two directions work runs in, the status ladder, and
+what each check catches. Open it from a clone, or serve the `docs/` folder as a static site.
+
+It is generated, not written. `npm run page` builds it from the standard, the skills and the
+CLI, every sentence on it is a quotation that must still be found in the file it names, and the
+suite fails when the committed page and a fresh build differ (D-018).
+
 ## Tests
 
 ```bash
 npm test
 ```
 
-45 tests over the parser, the write path and the clause generator, with no test dependencies
-beyond Node's own runner.
+The suite covers the parser, the write path, the clause generator, the audit and the lifecycle
+page, with no test dependencies beyond Node's own runner.
 
 The write path is the risky part, so its tests were proved able to fail rather than merely
 written: mutating the scenario resolver to return the wrong scenario turns two of them red, and

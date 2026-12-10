@@ -20,10 +20,9 @@ import { LockScreen } from './page-objects/lock-screen.page';
  * impossible to reconcile. A wrong PIN that leaks which part was wrong, or that touches the
  * shift on its way out.
  *
- * PROVED ABLE TO FAIL. Removing the same-shift guard in the unlock handler turns
- * `@LOCK-OPEN-001` red on the "same shift is still open" assertion, not on setup. Returning a
- * distinct message for an unknown PIN turns `@LOCK-OPEN-003` red on the message assertion.
- * Both were observed on 2026-08-10 at commit a1b2c3d4.
+ * PROVED ABLE TO FAIL. Each journey carries its own record directly above it, naming what
+ * was broken to turn it red, so a journey added to this file later cannot shelter under a
+ * record written for another.
  *
  * SEEDING. The shop, the staff PIN and the open shift are seeded through the API: none of
  * them is what these scenarios are about, and driving them through the interface would make
@@ -31,6 +30,8 @@ import { LockScreen } from './page-objects/lock-screen.page';
  * what is being proved, are driven through the interface exactly as a cashier would.
  */
 
+// Proved red by removing the same-shift guard in the unlock handler: this journey failed on
+// the "same shift is still open" assertion, not on setup. Observed 2026-08-10 at a1b2c3d4.
 journey(
   'LOCK-OPEN-001',
   {
@@ -81,6 +82,8 @@ journey(
   }
 );
 
+// Proved red by returning a distinct message for an unknown PIN: this journey failed on the
+// message assertion. Observed 2026-08-10 at a1b2c3d4.
 journey(
   'LOCK-OPEN-003',
   {

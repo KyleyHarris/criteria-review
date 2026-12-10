@@ -196,7 +196,8 @@ Every problem is reported at once rather than the first, so one run fixes them a
 
 ## What this does not catch
 
-A required clause can still be satisfied by a body that asserts nothing. That is a separate and
-cheaper check: a finding on a `Then` or trailing `And` body containing no assertion. Stated here
-rather than left implicit, because a guarantee list that overstates itself is how false assurance
-gets built.
+A required clause can still be satisfied by a body that asserts nothing. Generation cannot see
+that, because it never reads the journeys. `criteria-review audit` reads them and reports a
+`Then`, or an `And` after it, whose body holds no assertion: section 11 of
+[`04-playwright-journeys.md`](04-playwright-journeys.md). Stated here rather than left implicit,
+because a guarantee list that overstates itself is how false assurance gets built.

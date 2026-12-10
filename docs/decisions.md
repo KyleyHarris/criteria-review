@@ -483,3 +483,161 @@ space. A blank line or a line at the clause's own indent still ends it.
 clause, and the clauses the wrap used to drop) without changing its shape. A consumer whose
 documents held a wrapped clause regenerates, and a journey bound to the old, cut clause stops
 compiling, which is the point: it was citing a clause the document did not say.
+
+---
+
+## D-017. The audit reads test code, reports what a change added, and fails nothing unless asked
+
+**Date:** 2026-12-09
+**Status:** decided
+
+The generated clauses make a skipped, reworded or invented clause a compile error. They say
+nothing about a clause's body. A body can hold no assertion, assert only when a condition
+holds, pause where it should wait, or cast past the type system to call a handler in place of
+pressing the control wired to it. Each leaves a green test that proves less than its clause
+says. The standard already banned most of these in prose, and listed "no clause body is empty
+of assertions" as mechanically decidable, with nothing deciding it.
+
+The same gap existed for structure. The definition of done asked ten questions of a change and
+none of them was whether a file that was already large had just been made larger.
+
+**Decided:** one command, `criteria-review audit`, reads a project's test code and reports
+named checks.
+
+- **It reports what a change added and counts the rest.** With `--since <base>` it lists the
+  findings on lines the working tree added since the merge base, uncommitted work included,
+  each check stated once as a question with its lines beneath. The whole tree is counted every
+  run and is never a failure.
+- **Two kinds of check.** What the standard bans in its own words (a clause without an
+  assertion, an assertion behind a condition that reads the running software, a timed pause,
+  an assertion on a constant, a journey file with no failure record) is a *rule*. What is
+  usually harmless and sometimes the whole problem (a cast through `unknown` or to `any`, an
+  assertion inside a branch on a held value, a mock, a large file made larger) is a *question*.
+- **Nothing fails by default.** `--strict` fails only on an added rule finding with no stated
+  reason, and refuses to run without a base. A question never fails.
+- **A stated reason is a comment beside the line**, `// audit: <check> - <why>`. There is no
+  setting that turns a check off. The only setting is the size threshold, and it is
+  project-only.
+- **It reads text, not types.** No parser is added; the source is masked so patterns do not
+  match inside strings and comments. A finding is a candidate and a question, and the report
+  says so every time it prints.
+
+**Alternatives weighed.**
+
+- *Fail on every instance in the tree.* Rejected: an existing suite holds hundreds, most of
+  them harmless, and a gate that is red on the day it is adopted is removed on the day after.
+  Counting only what a change adds lets the same command run on a suite in any condition.
+- *A baseline file listing accepted instances.* Rejected: it is a second copy of the tree's
+  state that goes stale with every edit, and accepting a finding becomes a line in a file
+  nobody reads. The diff already says what is new, and a reason beside the line is read by
+  whoever reads the line.
+- *Make every cast a failure.* Rejected: most casts in test code shape a partial fixture and
+  change nothing a test proves. Removing them all buys readability and little else. The
+  defect worth finding is the test that calls a handler no person could reach, and telling
+  that apart from a fixture needs a reader. So the cast is a question, and the standard gains
+  the rule a reader applies: press the control.
+- *Decide private reach with the consumer's own type checker.* Rejected for this tool: it
+  would add a dependency on one language's compiler to a package that has none, and the
+  check is defeated by a local type alias, where privateness is no longer visible to it.
+- *A per-project list of disabled checks.* Rejected: two projects on one standard reading
+  different rules is the fork the settings design already refuses, and a check disabled in a
+  file is disabled silently for every later change.
+- *Make file size a rule with a threshold.* Rejected: a threshold that fails turns into files
+  split at an arbitrary line to pass it. Growth of a large file is a moment to ask what could
+  move out, and only the author can answer.
+
+**Versioning.** The standard version does not move. The tag vocabulary, the status set and
+the emitted shape are unchanged, nothing a conforming consumer relies on is narrowed, and the
+audit fails nothing unless a consumer opts in with `--strict`. Moving the version would fail
+every consumer's `generate --check` for a change that asks nothing of them (D-015). The
+package gains a command, which is a minor version of the package.
+
+---
+
+## D-018. The lifecycle page is generated from the standard, and the gate fails when it is stale
+
+**Decision.** `docs/index.html` is a visual model of the standard: the stages, the roles, the
+two directions, the status ladder and what each check catches. It is built by
+`scripts/build-lifecycle-page.js` and never edited by hand. Tables are read out of the
+documents, the skill list out of the skills folder, the checks out of the audit's own
+definitions, and every sentence the page shows is a quotation that must be found, word for
+word, in the file it names. The build throws when a table has gone, a sentence was reworded,
+a stage has no place on the page, or the page names a skill or a command that no longer
+exists. A test compares the committed page with a fresh build, and a workflow runs the suite
+on every pull request and on `main`, so a change that moves the standard cannot merge with
+the page left behind.
+
+**Why.** A picture of a process is read by more people than the process documents are, which
+makes a wrong picture worse than none. D-001 keeps the standard as the one source, and a page
+written by hand is a second copy that nothing ties to the first.
+
+**Alternatives weighed.**
+
+- *Write the page by hand and review it when the standard changes.* Rejected: it relies on
+  whoever edits a document remembering that a page elsewhere repeats it, and the drift is
+  silent in the ordinary direction, since every test still passes.
+- *Hand-written page, with a test that looks for known names on it.* Rejected: such a test
+  catches a removed stage and misses a reworded gate, and the page's sentences would still
+  be paraphrase, which is a restatement.
+- *Render the markdown documents themselves as a site.* Rejected as a replacement: that is a
+  reading surface, already served by the review tool, and it does not show the lifecycle as
+  one picture. It remains possible beside this page.
+- *A view inside the review tool only.* Rejected as the only home: a reader deciding whether
+  to adopt the standard has not installed anything yet. One static file opens from a clone
+  and can be served as a site from the `docs/` folder with no build on the host.
+- *Generate at publish time and keep the page out of the repository.* Rejected: the page
+  could then not be opened from a clone or served from the folder, and a stale page would be
+  found at release instead of in the change that caused it.
+
+**What the page owns.** One mapping is stated in the generator and nowhere else: which skill
+and which command serve each stage. Its names are checked against the skills folder and the
+CLI usage, and a stage the standard adds fails the build until it is placed.
+
+**The workflow also runs the audit.** On a pull request the workflow runs
+`audit . --since <base> --strict` over this repository, so the tool is held to the check it
+asks consumers to run (D-017).
+
+**Versioning.** Nothing a consumer relies on changes. The standard version does not move.
+
+---
+
+## D-019. The failure record is one for each journey, above it, and names the mutation
+
+**Decision.** A journey is recorded as seen to fail by a comment directly above its call that
+says what was broken: `// Proved red by <mutation>`. The audit's `no-failure-record` rule is
+asked of each journey, where D-017 asked it once of a file. A record with nothing after it,
+or with a placeholder, is not a record. A journey the change edited while the record above it
+stayed the same raises a question, `failure-record-unchanged`, and fails nothing. The
+standard asks a reviewer to replay at least one record for each change.
+
+**Why.** One record in a file admitted every journey later added to that file. The record is
+a written claim that nothing reruns, so its worth is in being specific enough to replay: a
+named mutation can be broken again by someone else, and a bare claim cannot be checked by
+anyone.
+
+**Alternatives weighed.**
+
+- *Keep one record for a file.* Rejected: the journeys most likely to be unproven are the
+  ones added to an existing file, and those are exactly the ones it lets through.
+- *A list in the file header naming each journey id and its mutation.* Rejected: it is the
+  same information further from the code it describes, it must be kept in step with the
+  journeys by hand, and a reader of one journey has to look elsewhere for its proof.
+- *Accept a record anywhere inside the journey.* Rejected: one place means the tool ties a
+  record to its journey by position with no matching to get wrong, and a reader always
+  knows where to look.
+- *Fail a changed journey whose record did not change.* Rejected: a change to a selector or
+  to seeding leaves the proof intact, and only a reader can tell that from a changed
+  assertion. A rule here would be answered by touching the comment.
+- *Rerun the mutation mechanically.* Rejected for this tool: it would have to edit and run a
+  consumer's product code in whatever language it is written in. The named mutation is what
+  a reviewer, or a later mutation tool, needs in order to do it.
+
+**What it does to an existing suite.** Nothing fails. Only a journey a change added can fail
+under `--strict` (D-017), so a file with one record at the top keeps passing until someone
+adds a journey to it, and that journey needs its own record. The count for the whole tree
+rises on the day of the upgrade, because every journey without its own record is now
+counted where files were counted before.
+
+**Versioning.** The standard version does not move (D-015): the emitted shape, the tags and
+the statuses are unchanged, and nothing fails without `--strict`.
+

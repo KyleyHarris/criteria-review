@@ -101,6 +101,16 @@ fail has shipped untested with a green badge on it, which is worse than shipping
 Then run the wider suite, not just this journey. The most common damage from a feature is to
 something nobody was looking at.
 
+Before calling it built, read what the change added:
+
+```bash
+npx criteria-review audit --since <the branch this work left>
+```
+
+It lists the tests the change added that cannot fail, and any large file the change made
+larger, each as a question. Answer every line: a file that grew is the moment to move out what
+no longer belongs in it, not a thing to leave for later.
+
 ## 5. Regenerate if any document moved
 
 If a criterion changed while you worked - the architect answered a question, or clarified a

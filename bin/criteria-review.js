@@ -45,6 +45,8 @@ import {
   headCommit,
 } from '../src/media.js';
 import { indexVideos, videoFor } from '../src/videos.js';
+import { auditProject, scorecard, blocking, DEFAULT_LARGE_FILE } from '../src/audit.js';
+import { renderAudit } from '../src/audit-report.js';
 
 const CONFIG_DIR = join(homedir(), '.config', 'criteria-review');
 const CONFIG_FILE = join(CONFIG_DIR, 'config.json');
@@ -309,6 +311,11 @@ function usage() {
                                         --out <path>      where to write (required)
                                         --format ts|json  default from the extension
                                         --check           verify, do not write (the gate)
+  criteria-review audit [path]        read the test code for tests that cannot fail:
+                                        --since <ref>     list what this change added
+                                        --strict          an added, unexplained banned
+                                                          pattern fails (needs --since)
+                                        --json            machine-readable
   criteria-review list                print a summary, no browser
   criteria-review add <path> [name]   register a project
   criteria-review remove <name>       unregister a project
@@ -454,6 +461,67 @@ async function cmdGenerate(args) {
     for (const [source, n] of [...byFile].sort((a, b) => b[1] - a[1])) {
       console.log(`  ${String(n).padStart(4)}  ${source}`);
     }
+  }
+}
+
+/**
+ * Read a project's test code for the ways a test stops being able to fail.
+ *
+ * THREE OUTPUTS, ONE RUN. The count over the whole tree is a number to watch, never a
+ * gate: a suite holds these on the day a team starts looking. What the change added is
+ * listed, each as a question with a file and a line, because that is what a reviewer can
+ * answer. And `--strict` fails only on an added instance of something the standard bans
+ * outright that carries no stated reason. Nothing else exits non-zero, so wiring this
+ * into a gate cannot stop work on a file that was already like that.
+ */
+async function cmdAudit(args) {
+  const named = args._[1];
+  const roots = named
+    ? [{ name: basename(resolve(named)), path: resolve(named) }]
+    : await scopedRoots(args);
+  if (roots.length !== 1) {
+    throw new Error(
+      `audit reads one project; ${roots.length} are in scope. Name one: criteria-review audit <path>`
+    );
+  }
+  const root = roots[0].path;
+  const settings = await loadSettings(root);
+  const since = args.since ?? settings.since ?? null;
+  if (args.strict && !since) {
+    // Failing on the whole tree would fail a suite for what it already held, which is the
+    // one thing this command promises not to do.
+    throw new Error('audit --strict needs --since <ref>: only what a change added can fail');
+  }
+
+  const result = await auditProject(root, {
+    since,
+    largeFile: settings.audit.largeFile ?? DEFAULT_LARGE_FILE,
+  });
+  const failing = blocking(result.findings);
+
+  if (args.json) {
+    console.log(
+      JSON.stringify(
+        {
+          project: roots[0].name,
+          since,
+          files: result.files,
+          scorecard: scorecard(result.findings),
+          findings: result.findings,
+        },
+        null,
+        2
+      )
+    );
+    if (args.strict && failing.length) process.exit(1);
+    return;
+  }
+
+  console.log(renderAudit(result, roots[0].name));
+
+  if (args.strict && failing.length) {
+    console.error(`\n${failing.length} added without a stated reason. Failing because --strict was asked for.`);
+    process.exit(1);
   }
 }
 
@@ -1445,6 +1513,7 @@ async function main() {
   }
 
   if (cmd === 'generate') return cmdGenerate(args);
+  if (cmd === 'audit') return cmdAudit(args);
 
   // The conversational surface: walk, read, answer. No browser, no running server.
   if (cmd === 'plan') return cmdPlan(args);
