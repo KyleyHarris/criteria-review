@@ -204,6 +204,24 @@ test('casts past the type, mocks and constant assertions are found', () => {
   assert.deepEqual(ids(src), ['cast-past-type', 'cast-past-type', 'mock-in-test', 'tautology']);
 });
 
+test('code run in the page and an event sent by hand are each a question', () => {
+  // Guards: a helper that sends a control's own event while the control is disabled or
+  // busy, and a journey that calls a handler through the page; neither is a cast or a click.
+  const src = [
+    "await page.evaluate(() => document.querySelector('x-page').handleSave());",
+    "await page.locator('x-bar').evaluate((el) => el.save());",
+    "await page.$eval('x-bar', (el) => el.open());",
+    "bar.dispatchEvent(new CustomEvent('action', { detail: { id: 'retire' } }));",
+    "await bar.getByRole('button', { name: 'Retire' }).click();",
+    'const evaluate = score(x);',
+  ].join('\n');
+  assert.deepEqual(ids(src), ['call-past-interface', 'call-past-interface', 'call-past-interface', 'dispatched-event']);
+  for (const id of ['call-past-interface', 'dispatched-event']) assert.equal(CHECKS.find((c) => c.id === id).kind, 'question');
+  // A stated reason is carried, so a deliberate one is read once and not asked again.
+  const stated = "// audit: dispatched-event - the test environment has no keyboard; this is how it types\ninput.dispatchEvent(new Event('input'));";
+  assert.match(only(stated, 'dispatched-event')[0].reason, /no keyboard/);
+});
+
 test('an assertion on any written constant is a tautology, and one on a value is not', () => {
   // Guards: a check that knew only true and false let `expect(1).toBe(1)` through.
   assert.equal(only('expect(1).toBe(1);\nexpect( -2.5 ).toBeLessThan(0);', 'tautology').length, 2);

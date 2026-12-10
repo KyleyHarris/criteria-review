@@ -340,13 +340,27 @@ is written to be executed rather than read.
   exist.
 - **No call past the interface.** A test that casts a component to reach its private handler
   goes on passing when the button is no longer wired to that handler, which is the defect a
-  person would meet first. Press the control. Where a private read genuinely cannot be
-  avoided, the reason is written beside it.
+  person would meet first. The same holds for code run inside the page that calls a handler
+  or sets state. Press the control. Where a private read genuinely cannot be avoided, the
+  reason is written beside it.
 - **No press a person could not make.** A test's own document model will often click a button
-  that is disabled, busy, or inside a dialog nothing opened. A helper that presses a control
-  first asserts the control is there to be pressed.
-- **No "not offered" on a page that may not have drawn.** An absence is asserted after
-  something present is. Otherwise a blank page passes every check that something is missing.
+  that is disabled, busy, or inside a dialog nothing opened, and an event sent straight to an
+  element skips the check the control makes before it sends one itself. A helper that presses
+  a control first asserts the control is there, enabled and idle.
+- **No "not offered" on a page that may not have finished deciding.** An absence is asserted
+  after a presence that proves the page had its chance to show the thing: something drawn at
+  the same moment as, or later than, what must be missing. Asserted on a page that has not
+  drawn, a blank page passes. Asserted the moment after a press, it passes because nothing
+  has arrived yet.
+
+**A reason for one of these three is written in the audit's form**, so it is read the same
+way by a person and by the tool. Where a check below found the line, the reason names that
+check. Where none did, it names the rule: `call-past-interface`, `press-not-possible` or
+`absence-unproven`.
+
+```ts
+// audit: press-not-possible - the server's refusal has no control that reaches it
+```
 
 ## 11. The audit: what a change added that the compiler cannot see
 
@@ -368,6 +382,8 @@ criteria-review audit --since main --strict   # and fail on an added, unexplaine
 | `tautology` | banned | An assertion on a constant |
 | `no-failure-record` | banned | A journey with no "Proved red by" record directly above it that says what was broken (section 6) |
 | `cast-past-type` | question | A cast through `unknown`, or to `any` |
+| `call-past-interface` | question | Code run inside the page: `evaluate` and its relatives |
+| `dispatched-event` | question | An event sent straight to an element with `dispatchEvent` |
 | `assertion-in-branch` | question | An assertion inside a branch on a value the test already holds, such as a row of a table of cases |
 | `mock-in-test` | question | A module replaced with a mock |
 | `failure-record-unchanged` | question | A journey the change edited while the record above it stayed as it was |

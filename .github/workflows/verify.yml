@@ -14,13 +14,13 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # The audit compares against the merge base, which a shallow clone does not hold.
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
       # The suite includes the test that the committed page is what the standard generates.
       - run: npm test
       # Named on its own so a stale page reads as that, not as one failing test among many.

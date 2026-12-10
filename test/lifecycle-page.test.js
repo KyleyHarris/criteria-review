@@ -39,7 +39,7 @@ test('the page carries every stage, status, skill and check the sources hold', (
   const page = readFileSync(join(ROOT, PAGE), 'utf8');
   assert.deepEqual(m.stages.map((s) => s.n), ['0', '1', '2', '3', '4', '5', '6', '6a', '7']);
   assert.deepEqual(m.statuses.map((s) => s.status), ['proposed', 'derived', 'verified', 'accepted']);
-  assert.equal(m.checks.length, 10);
+  assert.equal(m.checks.length, 12);
   for (const c of m.checks) assert.ok(page.includes(`"${c.id}"`), `${c.id} is on the page`);
   for (const s of m.skills) assert.ok(page.includes(`"${s.name}"`), `${s.name} is on the page`);
 });
