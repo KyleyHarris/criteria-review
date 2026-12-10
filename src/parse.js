@@ -140,15 +140,49 @@ export function parseDocument(text, source) {
   // anchor comment below.
   let fenceAnchorTaken = false;
   let current = null;
+  // The indent of the step line just read, or null when the line before was not a step (or a
+  // continuation of one). A clause too long for one line wraps onto the next, indented deeper
+  // than the clause itself; that line belongs to the clause. Without this, the wrapped line ended
+  // the scenario: the clause was cut short and every clause after it was dropped, so a generated
+  // module held a scenario shorter than its document and a journey bound to it proved less than
+  // the document said, with nothing to show it (D-016).
+  let openStepIndent = null;
 
   const finish = () => {
     if (current) scenarios.push(current);
     current = null;
+    openStepIndent = null;
   };
 
   for (let i = 0; i < lines.length; i++) {
     const raw = lines[i];
     const t = raw.trim();
+    const indent = raw.length - raw.trimStart().length;
+
+    // A continuation of the clause above: the very next line, not blank, indented deeper than
+    // that clause, and not itself a line with a meaning of its own (a step, a scenario, a tag, a
+    // heading, a comment, a fence, a table row or a doc string, each of which keeps the handling
+    // below). It is checked first because a wrapped line can begin with a character such as `@`
+    // or `-` that the checks below would otherwise read as a tag or end the scenario on.
+    if (
+      current &&
+      openStepIndent !== null &&
+      t !== '' &&
+      indent > openStepIndent &&
+      !STEP_LINE.test(t) &&
+      !SCENARIO_LINE.test(t) &&
+      !/^@\S/.test(t) &&
+      !/^#/.test(t) &&
+      !t.startsWith('<!--') &&
+      !t.startsWith('```') &&
+      !t.startsWith('|') &&
+      !t.startsWith('"""')
+    ) {
+      current.steps[current.steps.length - 1] += ` ${t}`;
+      continue;
+    }
+    // Anything else closes the clause: only the line directly after a clause can continue it.
+    openStepIndent = null;
 
     // Fence tracking. The fence is not what defines a scenario, but knowing where
     // one starts lets a note be inserted above it rather than inside it, where it
@@ -276,6 +310,7 @@ export function parseDocument(text, source) {
 
     if (current && STEP_LINE.test(t)) {
       current.steps.push(t);
+      openStepIndent = indent;
       continue;
     }
 

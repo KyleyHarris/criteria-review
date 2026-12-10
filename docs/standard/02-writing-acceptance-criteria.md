@@ -70,6 +70,10 @@ Scenario: The cashier's own PIN resumes their session in place
   And the same shift is still open, not a new one
 ```
 
+A clause too long for one line may wrap: the line directly below it, indented deeper than the
+clause, continues it, and the generated clause joins the two with one space. A blank line, or a
+line at the clause's own indent, ends the clause.
+
 ### The id
 
 `@<AREA>-<THING>-<NNN>`, and **stable forever**. It is the join between this document, the UI
