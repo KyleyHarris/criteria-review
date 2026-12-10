@@ -121,8 +121,9 @@ hard to write, the journey is probably asserting that the software does what the
 does.
 
 **What this does not fix.** A required clause can still be satisfied by a body with no
-assertion. That is a separate and cheaper piece of work: a lint finding on a `Then` or trailing
-`And` body containing no assertion at all.
+assertion. The compiler cannot see that, so it is read from the text instead:
+`criteria-review audit` reports a `Then`, or an `And` after it, whose body holds no assertion.
+See section 11.
 
 ## 2. Selector precedence
 
@@ -242,16 +243,27 @@ content is an identity has to be checked where the identity is visible, and a co
 ## 6. Every journey is observed failing
 
 A journey never seen red is not evidence. Break the behaviour it guards, watch it go red **on
-the assertion it exists for** rather than in setup, restore, and record the mutation in the
-file:
+the assertion it exists for** rather than in setup, restore, and record the mutation
+**directly above the journey**:
 
 ```ts
 // Proved red by removing the same-shift guard in the unlock handler: this journey failed on
 // the "same shift is still open" assertion, not on setup.
+journey('LOCK-OPEN-001', brief, {
 ```
 
 This is the manual stand in for mutation testing. Inventing a plausible mutation is a far
 higher bar to bluff than a tick in a box.
+
+**One record for each journey, and it says what was broken.** A record at the top of a file
+proves something about the journey written with it and nothing about the tenth one added
+beneath it, so each journey carries its own. A record that names no mutation ("Proved red")
+is the tick in a box again: nobody can replay it. Naming the mutation is what lets a reviewer
+break the same thing and watch the journey fail, and a reviewer replays at least one record
+for each change they review.
+
+**A record goes stale when its journey changes.** Rewrite an assertion and the old proof may
+no longer cover it. Break the behaviour again and update the record with the journey.
 
 ## 7. Config choices that matter
 
@@ -326,3 +338,74 @@ is written to be executed rather than read.
 - **No `expect(true)`, and no assertion on something the journey itself just set.** If a
   journey cannot go red, it is worse than no journey, because it reports safety that does not
   exist.
+- **No call past the interface.** A test that casts a component to reach its private handler
+  goes on passing when the button is no longer wired to that handler, which is the defect a
+  person would meet first. Press the control. Where a private read genuinely cannot be
+  avoided, the reason is written beside it.
+- **No press a person could not make.** A test's own document model will often click a button
+  that is disabled, busy, or inside a dialog nothing opened. A helper that presses a control
+  first asserts the control is there to be pressed.
+- **No "not offered" on a page that may not have drawn.** An absence is asserted after
+  something present is. Otherwise a blank page passes every check that something is missing.
+
+## 11. The audit: what a change added that the compiler cannot see
+
+Generating the clauses makes a skipped or reworded clause a compile error. It says nothing
+about what a clause's body does, and every item in section 10 is a way for a body to be green
+while proving less than its clause says. Those are read from the text of the test code:
+
+```bash
+criteria-review audit                    # count them across the whole tree
+criteria-review audit --since main       # list what this change added, as questions
+criteria-review audit --since main --strict   # and fail on an added, unexplained banned one
+```
+
+| Check | Kind | What it finds |
+|---|---|---|
+| `clause-without-assertion` | banned | A `Then`, or an `And` or `But` after it, whose body holds no assertion and no wait on a named condition |
+| `conditional-assertion` | banned | An assertion inside a branch whose condition reads the running software |
+| `fixed-sleep` | banned | A timed pause, in the runner's form or written by hand with a timer |
+| `tautology` | banned | An assertion on a constant |
+| `no-failure-record` | banned | A journey with no "Proved red by" record directly above it that says what was broken (section 6) |
+| `cast-past-type` | question | A cast through `unknown`, or to `any` |
+| `assertion-in-branch` | question | An assertion inside a branch on a value the test already holds, such as a row of a table of cases |
+| `mock-in-test` | question | A module replaced with a mock |
+| `failure-record-unchanged` | question | A journey the change edited while the record above it stayed as it was |
+| `large-file-growth` | question | A source file past the size threshold that the change made larger |
+
+**It reports what a change added, and counts the rest.** A suite holds hundreds of these on
+the day a team starts looking. A check that fails all of them on day one is switched off on
+day two, so the whole tree is only ever counted, and the count is the number to watch fall.
+What the change in hand added is listed, each check stated once as a question with the lines
+it applies to beneath it. That is the specific question derived from the change that
+[`08-definition-of-done.md`](08-definition-of-done.md) asks for.
+
+**Nothing fails unless asked.** With `--strict`, an added instance of a banned pattern fails
+the run unless a reason is stated beside it. A question never fails anything: a cast is
+usually a partial fixture and occasionally a test calling a handler no person could reach, and
+only a reader can tell which. The same holds for file size, which is put to the reviewer and
+is never a gate.
+
+**A stated reason is a comment on the line above**, naming the check:
+
+```ts
+// audit: fixed-sleep - leaves room for a late column resize to show; nothing may move here
+await page.waitForTimeout(300);
+```
+
+Some of these are right in context. A pause that leaves room for something that must not
+happen is the honest way to assert an absence, and a `Then` whose helper holds the assertion
+is fine once the helper is named. The reason is what lets the next reader, and the next
+`--strict` run, tell a decision from an oversight. There is deliberately no setting that turns
+a check off: a reason is stated once, beside the line it explains, where a reviewer reads it.
+
+**What it cannot do.** It reads text, not types and not behaviour. It does not know whether a
+cast reaches a private member, whether a helper asserts, or whether a mutation record is true.
+A clean result means these patterns are absent from what was added. It never means the tests
+are adequate, and a finding is a question for a person, not a verdict.
+
+The size threshold for `large-file-growth` is 600 lines unless the project declares another:
+
+```json
+{ "audit": { "largeFile": 900 } }
+```

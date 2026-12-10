@@ -80,15 +80,33 @@ The ones that matter most here:
 A journey never seen red is not evidence.
 
 Break the behaviour it guards - in the **product**, not in the test - watch it fail **on the
-assertion it exists for** rather than in setup, restore, and record the mutation in the file:
+assertion it exists for** rather than in setup, restore, and record the mutation **directly
+above the journey**, one record for each journey:
 
 ```ts
 // Proved red by removing the same-shift guard in the unlock handler: this journey failed on
 // the "same shift is still open" assertion, not on setup. Observed 2026-08-13 at <sha>.
+journey('LOCK-OPEN-001', brief, {
 ```
+
+The record says what was broken, so a reviewer can break the same thing. A bare "Proved red"
+does not count, and a record at the top of the file does not cover a journey added below it.
+Change a journey's assertions later and its record is stale: break it again and update it.
 
 Mutating the test instead proves nothing about the software. If a mutation cannot be found that
 turns it red, the journey is asserting a tautology and should be rewritten.
+
+Then read what the journey added that a compiler cannot see:
+
+```bash
+npx criteria-review audit --since <the branch this work left>
+```
+
+It lists an outcome clause with no assertion, an assertion behind a condition, a timed pause, a
+cast past the type system, each as a question beside the line. Answer every line it lists: fix
+it, or state the reason in a comment on the line above (`// audit: <check> - <why>`). Drive the
+control a person would press; a journey that calls the handler behind it passes when the control
+is no longer wired up.
 
 ## 6. When the software disagrees with the criterion
 

@@ -29,7 +29,7 @@ export const PROJECT_CONFIG = 'criteria.json';
 export const LOCAL_CONFIG = 'criteria.local.json';
 
 /** Everything a project may declare. Anything else is a typo or a misunderstanding. */
-const PROJECT_KEYS = new Set(['emit', 'videoDir', 'publish', 'standard', 'extraDocs', 'terms']);
+const PROJECT_KEYS = new Set(['emit', 'videoDir', 'publish', 'standard', 'extraDocs', 'terms', 'audit']);
 
 /**
  * What a developer's own file may override.
@@ -54,6 +54,26 @@ async function readJson(file) {
     if (err.code === 'ENOENT') return { found: false, value: {} };
     throw new Error(`${file}: ${err.message}`);
   }
+}
+
+/**
+ * `audit.largeFile`, refused when it is not a positive whole number. A threshold that
+ * silently fell back to the default would leave its author believing it took effect.
+ */
+function largeFileSetting(audit) {
+  if (audit === undefined) return null;
+  const keys = Object.keys(audit ?? {});
+  const extra = keys.filter((k) => k !== 'largeFile');
+  if (audit === null || typeof audit !== 'object' || extra.length) {
+    throw new Error(
+      `${PROJECT_CONFIG}: "audit" takes only "largeFile"${extra.length ? `, not ${extra.join(', ')}` : ''}`
+    );
+  }
+  if (audit.largeFile === undefined) return null;
+  if (!Number.isInteger(audit.largeFile) || audit.largeFile < 1) {
+    throw new Error(`${PROJECT_CONFIG}: "audit.largeFile" must be a whole number of lines above zero`);
+  }
+  return audit.largeFile;
 }
 
 function rejectUnknown(value, allowed, file, hints = {}) {
@@ -99,6 +119,11 @@ export async function loadSettings(root) {
     // lives; this tool owns the format and refuses a bad one, and knows nothing about the
     // source. See docs/standard/10-glossary.md.
     terms: p.terms ?? null,
+    // The line count past which a file that a change makes larger is put to the reviewer
+    // as a question. Project-only: the same change must raise the same questions on every
+    // machine, and a developer's own file may not quieten a check. Null means the tool's
+    // default. See docs/standard/04-playwright-journeys.md section 11.
+    audit: { largeFile: largeFileSetting(p.audit) },
     // Default scope for a review pass. A developer walks their branch; CI sets nothing
     // and walks everything.
     since: l.since ?? null,

@@ -265,7 +265,9 @@ What is left for a citation check, all mechanically decidable:
 3. every cited test appears in the change under review, so citing pre existing unrelated tests
    does not count
 4. every scenario carries a status and, where the status is `verified`, a date and commit
-5. no clause body is empty of assertions
+5. no clause body is empty of assertions (`criteria-review audit` reports this one, with the
+   other ways a body can be green and prove nothing: section 11 of
+   [`04-playwright-journeys.md`](04-playwright-journeys.md))
 
 **It never verifies that the answers are true.** Green means "well formed, and the citations
 resolve to real tests in this change". It never means "the coverage is adequate". That

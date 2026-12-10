@@ -64,6 +64,7 @@ criteria-review show <ID>                                  one scenario, in full
 criteria-review note <ID> --message "..."                  record a decision
 criteria-review accept|verify|reject <ID>                  a person's judgement only
 criteria-review generate . --out <path>                    emit clauses for tests to cite
+criteria-review audit [--since main] [--strict]            test code that cannot fail
 criteria-review terms [check]                              the glossary
 criteria-review present [list|show|check|place <ID>]       product-shaped walkthroughs
 criteria-review plan set|add|show|check                    what a task covers

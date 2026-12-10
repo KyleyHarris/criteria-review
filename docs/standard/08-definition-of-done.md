@@ -98,6 +98,11 @@ without regenerated models, a new background job nothing exercises. **Five quest
 from the diff beat fifty rules**, because each one is answerable and none can be satisfied by
 nodding along.
 
+`criteria-review audit --since <base>` is that idea applied to test code and to file size. It
+lists what the change added that the compiler cannot see, each as a question beside a named
+line, and leaves what was already there alone. See section 11 of
+[`04-playwright-journeys.md`](04-playwright-journeys.md).
+
 ---
 
 ## The self review, run as if someone else wrote it
@@ -127,6 +132,11 @@ is the whole failure mode this is written to defeat.
    person who wrote it decides.
 10. **The reproduction is followable.** Someone who has never seen the change can reproduce it
    end to end from the write up: routes, inputs, expected outcomes, edge cases.
+11. **Left in better shape than found.** Did the change add to a file that was already doing
+   several jobs, or copy something that already existed nearby? Name what moved out, or why
+   it belongs where it is. Did it add a test that reaches past the interface, pauses, or
+   asserts only sometimes? `criteria-review audit --since <base>` lists each one; every line
+   it lists is answered, not waved through.
 
 Answering "not applicable" is fine when it is honestly not applicable. The point of writing
 the answers down is to force the question to be asked at all.

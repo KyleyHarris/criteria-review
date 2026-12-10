@@ -203,6 +203,28 @@ without this tool present.
 
 Full contract: [`docs/standard/emit-contract.md`](docs/standard/emit-contract.md).
 
+### Auditing the test code
+
+```bash
+criteria-review audit                          # count across the whole tree
+criteria-review audit --since main             # what this change added, as questions
+criteria-review audit --since main --strict    # fail on an added, unexplained banned pattern
+```
+
+The generated clauses make a skipped clause a compile error. They say nothing about a clause
+whose body asserts nothing, an assertion that only runs when a condition holds, a timed pause,
+or a test that casts past the type system to call something no person could press. The audit
+reads the test code for those, and for large files a change made larger.
+
+It lists only what the change added, each as a question beside a named line, and counts the
+rest without failing on it, so it can be wired into a gate on a suite that already holds
+hundreds. A reason stated in a comment beside a line (`// audit: fixed-sleep - why`) is the way
+through for the cases that are right in context. It reads text, not behaviour: a clean result
+never means the tests are adequate.
+
+Checks and limits: section 11 of
+[`docs/standard/04-playwright-journeys.md`](docs/standard/04-playwright-journeys.md).
+
 ### In the UI
 
 `j`/`k` move through the queue, `a` accepts, `v` marks verified, `n` adds a note, `f` fullscreens
@@ -283,8 +305,8 @@ expose on a network interface.
 npm test
 ```
 
-45 tests over the parser, the write path and the clause generator, with no test dependencies
-beyond Node's own runner.
+The suite covers the parser, the write path, the clause generator, the audit and the lifecycle
+page, with no test dependencies beyond Node's own runner.
 
 The write path is the risky part, so its tests were proved able to fail rather than merely
 written: mutating the scenario resolver to return the wrong scenario turns two of them red, and
