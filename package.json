@@ -20,7 +20,9 @@
   "scripts": {
     "start": "node bin/criteria-review.js",
     "list": "node bin/criteria-review.js list",
-    "test": "node --test \"test/*.test.js\""
+    "test": "node --test \"test/*.test.js\"",
+    "page": "node scripts/build-lifecycle-page.js",
+    "page:check": "node scripts/build-lifecycle-page.js --check"
   },
   "comment": "Plain ESM JavaScript with no dependencies and no build step, deliberately. This is invoked globally from any directory; a tool that needs compiling before it runs is a tool that stops being run.",
   "files": [

@@ -299,6 +299,16 @@ prove it did what it claimed restores the file and reports an error.
 The server binds to loopback only. It reads and writes your documents and is not something to
 expose on a network interface.
 
+## The lifecycle at a glance
+
+[`docs/index.html`](docs/index.html) is a visual model of the standard: the stages a piece of
+work walks, who stands at each gate, the two directions work runs in, the status ladder, and
+what each check catches. Open it from a clone, or serve the `docs/` folder as a static site.
+
+It is generated, not written. `npm run page` builds it from the standard, the skills and the
+CLI, every sentence on it is a quotation that must still be found in the file it names, and the
+suite fails when the committed page and a fresh build differ (D-018).
+
 ## Tests
 
 ```bash

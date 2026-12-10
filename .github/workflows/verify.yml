@@ -1,0 +1,30 @@
+# Runs on every pull request and on main, so a change cannot merge with the tests failing,
+# with the lifecycle page out of step with the standard, or with a banned test pattern added.
+name: verify
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The audit compares against the merge base, which a shallow clone does not hold.
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # The suite includes the test that the committed page is what the standard generates.
+      - run: npm test
+      # Named on its own so a stale page reads as that, not as one failing test among many.
+      - run: npm run page:check
+      # This repository holds itself to its own audit: only what the change added can fail.
+      - if: github.event_name == 'pull_request'
+        run: node bin/criteria-review.js audit . --since "origin/${{ github.base_ref }}" --strict

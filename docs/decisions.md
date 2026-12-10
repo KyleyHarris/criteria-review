@@ -554,6 +554,53 @@ package gains a command, which is a minor version of the package.
 
 ---
 
+## D-018. The lifecycle page is generated from the standard, and the gate fails when it is stale
+
+**Decision.** `docs/index.html` is a visual model of the standard: the stages, the roles, the
+two directions, the status ladder and what each check catches. It is built by
+`scripts/build-lifecycle-page.js` and never edited by hand. Tables are read out of the
+documents, the skill list out of the skills folder, the checks out of the audit's own
+definitions, and every sentence the page shows is a quotation that must be found, word for
+word, in the file it names. The build throws when a table has gone, a sentence was reworded,
+a stage has no place on the page, or the page names a skill or a command that no longer
+exists. A test compares the committed page with a fresh build, and a workflow runs the suite
+on every pull request and on `main`, so a change that moves the standard cannot merge with
+the page left behind.
+
+**Why.** A picture of a process is read by more people than the process documents are, which
+makes a wrong picture worse than none. D-001 keeps the standard as the one source, and a page
+written by hand is a second copy that nothing ties to the first.
+
+**Alternatives weighed.**
+
+- *Write the page by hand and review it when the standard changes.* Rejected: it relies on
+  whoever edits a document remembering that a page elsewhere repeats it, and the drift is
+  silent in the ordinary direction, since every test still passes.
+- *Hand-written page, with a test that looks for known names on it.* Rejected: such a test
+  catches a removed stage and misses a reworded gate, and the page's sentences would still
+  be paraphrase, which is a restatement.
+- *Render the markdown documents themselves as a site.* Rejected as a replacement: that is a
+  reading surface, already served by the review tool, and it does not show the lifecycle as
+  one picture. It remains possible beside this page.
+- *A view inside the review tool only.* Rejected as the only home: a reader deciding whether
+  to adopt the standard has not installed anything yet. One static file opens from a clone
+  and can be served as a site from the `docs/` folder with no build on the host.
+- *Generate at publish time and keep the page out of the repository.* Rejected: the page
+  could then not be opened from a clone or served from the folder, and a stale page would be
+  found at release instead of in the change that caused it.
+
+**What the page owns.** One mapping is stated in the generator and nowhere else: which skill
+and which command serve each stage. Its names are checked against the skills folder and the
+CLI usage, and a stage the standard adds fails the build until it is placed.
+
+**The workflow also runs the audit.** On a pull request the workflow runs
+`audit . --since <base> --strict` over this repository, so the tool is held to the check it
+asks consumers to run (D-017).
+
+**Versioning.** Nothing a consumer relies on changes. The standard version does not move.
+
+---
+
 ## D-019. The failure record is one for each journey, above it, and names the mutation
 
 **Decision.** A journey is recorded as seen to fail by a comment directly above its call that
