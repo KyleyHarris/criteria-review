@@ -1,0 +1,18 @@
+  /* The colours and the body type both pages share, so the two cannot drift apart in look. */
+  :root {
+    --bg: #f6f4ef; --panel: #fffdf8; --ink: #1d1c19; --soft: #5f5b52; --line: #d9d4c7;
+    --accent: #9a3b1b; --accent-soft: #f3e2d8; --ok: #2f6b4a; --ok-soft: #dfeee4;
+    --ask: #7a5a12; --ask-soft: #f4ead0; --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #171613; --panel: #1f1e1a; --ink: #ece8dd; --soft: #a59f90; --line: #37342c;
+      --accent: #e58a63; --accent-soft: #3a241a; --ok: #7fc49d; --ok-soft: #1d2f25;
+      --ask: #e0bd62; --ask-soft: #332a12;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.55 Charter, "Iowan Old Style", Georgia, serif;
+  }
