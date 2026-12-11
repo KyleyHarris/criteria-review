@@ -299,15 +299,27 @@ prove it did what it claimed restores the file and reports an error.
 The server binds to loopback only. It reads and writes your documents and is not something to
 expose on a network interface.
 
-## The lifecycle at a glance
+## The site
 
-[`docs/index.html`](docs/index.html) is a visual model of the standard: the stages a piece of
-work walks, who stands at each gate, the two directions work runs in, the status ladder, and
-what each check catches. Open it from a clone, or serve the `docs/` folder as a static site.
+The `docs/` folder is a static site of three pages, served at
+<https://kyleyharris.github.io/criteria-review/> and readable from a clone.
 
-It is generated, not written. `npm run page` builds it from the standard, the skills and the
-CLI, every sentence on it is a quotation that must still be found in the file it names, and the
-suite fails when the committed page and a fresh build differ (D-018).
+- [`docs/index.html`](docs/index.html) is the front page: what the standard is for, and
+  pictures of how it works.
+- [`docs/poster.html`](docs/poster.html) is the standard on one sheet: the lifecycle and its
+  gates, what each stage leaves behind, and the rules that matter most. It prints on one
+  landscape sheet.
+- [`docs/lifecycle.html`](docs/lifecycle.html) is the reference: the stages a piece of work
+  walks, who stands at each gate, the two directions work runs in, the status ladder, and what
+  each check catches.
+
+All three are generated, not written. `npm run page` builds them from the standard, the skills
+and the CLI, and the suite fails when a committed page and a fresh build differ. On the
+reference, every sentence is a quotation that must still be found in the file it names
+(D-018). On the front page the explanation is written by hand, and every stage, status, check,
+command and version it shows is drawn from the standard and the tool (D-021). On the poster
+only the panel headings are written; every rule on it is read from the documents (D-022). A
+release that changes the package version rebuilds the pages.
 
 ## Tests
 
@@ -315,8 +327,8 @@ suite fails when the committed page and a fresh build differ (D-018).
 npm test
 ```
 
-The suite covers the parser, the write path, the clause generator, the audit and the lifecycle
-page, with no test dependencies beyond Node's own runner.
+The suite covers the parser, the write path, the clause generator, the audit and the site's
+pages, with no test dependencies beyond Node's own runner.
 
 The write path is the risky part, so its tests were proved able to fail rather than merely
 written: mutating the scenario resolver to return the wrong scenario turns two of them red, and

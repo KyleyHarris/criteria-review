@@ -677,3 +677,101 @@ or tool could tell a decision from an oversight.
 **Versioning.** The standard version does not move (D-015): two questions that fail nothing
 and a clarified rule ask nothing new of a conforming consumer. The package is 0.16.0.
 
+---
+
+## D-021. The site has a front page whose explanation is written, and whose facts are still drawn
+
+**Decision.** The site in `docs/` is two pages. `docs/index.html` is a front page that makes the
+case for the standard: the problem, how the binding works, the lifecycle, the roles, the two
+directions, the status ladder, the audit and how to start. The lifecycle reference D-018
+describes moves to `docs/lifecycle.html` and keeps its rule unchanged: it says only what the
+standard says, in the standard's words. The front page's explanation is written by hand in
+`scripts/lifecycle-page/landing.html`. Everything on it that a reader could act on is drawn
+from the model when the page is built: every stage, role, status, check, skill, version
+number and quotation, and the worked scenario beside the worked journey. A command or a
+skill the written copy names must exist, a picture drawn from a sentence must still be what
+the sentence says, and the two example files must still agree clause for clause, or the build
+throws. Both pages share one set of colours, and the same test and workflow hold both.
+
+**Why.** A reader deciding whether to adopt the standard needs to be told what it is for
+before being shown how it works, and the standard has no sentences for that: it states rules,
+and a page limited to quoting it can only state rules. Holding the explanation to quotation
+would leave the site with no front door. Letting the whole page be written by hand would give
+up what D-018 bought. The line is drawn where a mistake would cost a reader something: a
+wrong argument is a weak page, and a wrong command, stage or status is a reader doing the
+wrong thing.
+
+**Alternatives weighed.**
+
+- *Keep one page and add an overview tab to it.* Rejected: the reference would then carry
+  sentences that are not the standard's under a footer that says every sentence is, and the
+  first thing a newcomer met would still be a stage table.
+- *Write the front page entirely by hand.* Rejected: version numbers, stage names and
+  commands are the parts most likely to go stale and the parts a reader copies.
+- *Hold the front page to quotation as well.* Rejected: see Why. The standard would have to
+  grow persuasive passages in order to be quoted, which puts marketing in the document that
+  is meant to be the rules.
+- *Draw the pictures by hand as images.* Rejected: a picture of the stages is the standard
+  restated, and an image cannot fail a build when a stage is renamed.
+- *Render the pictures in the browser from embedded data, as the reference does.* Rejected
+  for this page: a front page should read with scripts off and show its content to anything
+  that fetches it, and nothing on it is interactive.
+
+**What the front page owns.** Four things are stated in its generator and nowhere else, each
+checked against the model: which stage's sweep feeds back into which stage, the order of
+things in each direction, which command moves a scenario to which status, and the two
+statuses the gap lies between.
+
+**What it costs.** The package version is on the front page, so a release that changes the
+version must rebuild the pages, and the test says so when it has not. The reference's address
+changes from the site's root to `lifecycle.html`.
+
+**Versioning.** Nothing a consumer relies on changes. The standard version does not move.
+
+---
+
+## D-022. The poster shows the whole standard on one sheet, and writes none of it
+
+**Decision.** `docs/poster.html` is the standard on one sheet, in three columns: the
+lifecycle and its gates, what one piece of work leaves behind at each stage with the skill
+and command that run it, and the rules that matter most. It prints on one landscape sheet.
+Every line on it is read from the standard when it is built: rows of the standard's tables,
+its numbered obligations, sentences quoted word for word, and the rules the documents
+already write as a bold lead followed by its reasoning, taken as that lead and the first
+sentence after it. Only the headings that say what a panel holds are written for the poster.
+A rule list that has moved, a rule that has lost its lead, or a stage with no drawing fails
+the build. It is the third page of the site and is held by the same test and workflow
+(D-018, D-021).
+
+**Why.** The standard is fifteen documents, and nobody reads fifteen documents to find out
+whether to read them. The front page argues for the standard and the reference lets a reader
+explore one part at a time. Neither shows all of it at once, which is what a person joining
+a team that uses it needs on their first day, and what a team puts on a wall. A summary is
+also the most dangerous kind of copy: it is the version people remember, so it is the one
+that most needs to be unable to drift.
+
+**Alternatives weighed.**
+
+- *Write the summary by hand, as a poster usually is.* Rejected: a summary is a restatement
+  of every rule on it, and it would be wrong the first time a rule was reworded, with every
+  test passing.
+- *Put the summary on the front page.* Rejected: the front page makes an argument in order,
+  and a dense sheet in the middle of it serves neither reader. The sheet is linked from it.
+- *Take each rule's whole paragraph.* Rejected: the sheet would stop fitting on a sheet. The
+  lead and its first sentence is what the documents themselves put first.
+- *Have the documents mark which sentences the poster takes.* Rejected: it puts markup for
+  one page into the standard, and the bold lead already marks them.
+- *A downloadable image or PDF kept in the repository.* Rejected: a binary cannot be
+  compared with a fresh build line by line, and the page prints to one sheet from any
+  browser.
+
+**What the poster owns.** The panel headings, a small drawing for each stage, which
+quotations are set as takeaways, and the order of things in each direction, which it shares
+with the front page. A stage the standard adds fails the build until it has a drawing.
+
+**What it asks of the standard.** A rule meant to appear on the sheet is written as a bold
+lead. The lists it reads are the clause-writing rules, the guarantees of generated clauses,
+the catalogue of obligations, what done is not, and the numbered rules for an assistant.
+Adding a rule to one of those lists adds it to the sheet with no other change.
+
+**Versioning.** Nothing a consumer relies on changes. The standard version does not move.

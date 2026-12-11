@@ -1,6 +1,6 @@
-// The lifecycle page's content, read out of the standard, the skills and the CLI.
+// The content of the site's pages, read out of the standard, the skills and the CLI.
 //
-// Why this exists: the page is a picture of the standard, and a picture drawn by hand is a
+// Why this exists: the lifecycle page is a picture of the standard, and a picture drawn by hand is a
 // second copy that goes stale (D-001: the standard is the one source). So nothing the page
 // says about the process is typed here. Tables are read from the documents, and every
 // sentence the page shows is a quote that must still be found, word for word, in the file it
@@ -10,6 +10,8 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { CHECKS } from '../../src/audit.js';
+import { parseDocument } from '../../src/parse.js';
+import { STANDARD_VERSION } from '../../src/version.js';
 
 /** Markdown reduced to the words a reader sees: links, emphasis and code marks removed. */
 export function plain(text) {
@@ -46,6 +48,41 @@ export function table(text, file, ...header) {
   return rows;
 }
 
+/**
+ * The bullets of the list that follows the first line starting with `anchor`, each as plain
+ * text on one line. Throws when the anchor or the list has gone.
+ */
+export function bullets(text, file, anchor) {
+  const lines = text.split('\n');
+  let i = lines.findIndex((l) => l.startsWith(anchor));
+  if (i < 0) throw new Error(`${file}: no line starting "${anchor}"`);
+  i++;
+  while (lines[i] === '') i++;
+  const items = [];
+  for (; i < lines.length && /^(- |  \S)/.test(lines[i]); i++) {
+    if (lines[i].startsWith('- ')) items.push(lines[i].slice(2));
+    else items[items.length - 1] += ' ' + lines[i].trim();
+  }
+  if (!items.length) throw new Error(`${file}: no list follows "${anchor}"`);
+  return items;
+}
+
+/** Text up to the end of its first sentence. */
+function firstSentence(text) {
+  const m = /^(.*?[.!?])(?=\s|$)/.exec(text.trim());
+  return m ? m[1] : text.trim();
+}
+
+/**
+ * A rule written as a bold lead and the sentences after it, as a title and the first of
+ * those sentences. The poster shows rules this way, and takes both halves from the document.
+ */
+function lead(item, file) {
+  const m = /^\*\*(.+?)\*\*[,:]?\s*(.*)$/.exec(item);
+  if (!m) throw new Error(`${file}: a rule no longer opens with its bold lead: "${item.slice(0, 60)}"`);
+  return { title: plain(m[1]).replace(/^\d+\. /, '').replace(/[.:]$/, ''), body: firstSentence(plain(m[2])) };
+}
+
 function cellsOf(line) {
   return line.replace(/^\|/, '').replace(/\|\s*$/, '').split('|').map(plain);
 }
@@ -69,6 +106,7 @@ const STAGE_TOOLS = {
 
 const STD = 'docs/standard/';
 const HELP = 'agents/skills/claude-code/criteria-help/SKILL.md';
+const AGENTS = 'AGENTS.md';
 const BIN = 'bin/criteria-review.js';
 
 const QUOTES = {
@@ -100,7 +138,86 @@ const QUOTES = {
   verifyWhat: [BIN, 'you watched it happen'],
   acceptWhat: [BIN, 'confirm it is what the software SHOULD do'],
   rejectWhat: [BIN, 'send it back to derived'],
+  checkable: [STD + '01-qa-approach.md', 'Every artefact must be checkable in less time than it took to produce.'],
+  oneCopy: [STD + '04-playwright-journeys.md', 'Reword a Then in the document and the spec stops compiling: the old key no longer exists, and the new one is missing.'],
+  noSkip: [STD + '04-playwright-journeys.md', "Otherwise a journey can quietly prove three of a scenario's five clauses and report green."],
 };
+
+/** The folders under the skills directory: the skills that exist. */
+export function skillFolders(root) {
+  return readdirSync(join(root, 'agents/skills/claude-code'), { withFileTypes: true })
+    .filter((d) => d.isDirectory())
+    .map((d) => d.name)
+    .sort();
+}
+
+/** Every command word the CLI's own usage text lists. */
+export function commandWords(root) {
+  const usage = new Set(
+    [...readFileSync(join(root, BIN), 'utf8').matchAll(/^\s{2}criteria-review (\w+)/gm)].map((m) => m[1]),
+  );
+  if (!usage.has('generate')) throw new Error(`${BIN}: the usage text could not be read for its commands`);
+  return usage;
+}
+
+/**
+ * The worked scenario and the worked journey that proves it, read from the standard's own
+ * two example files, for the picture of a test bound to its document.
+ *
+ * It throws unless the journey's step keys are the scenario's clauses, word for word and in
+ * order. That is the promise the picture illustrates, so a picture that showed two examples
+ * which had drifted apart would be showing the opposite of what it claims.
+ */
+function exampleBinding(std) {
+  const id = 'LOCK-OPEN-001';
+  const doc = '03-example-acceptance-document.md';
+  const spec = '05-example-journey.spec.ts';
+  const scenario = parseDocument(std(doc), doc).find((s) => s.id === id);
+  if (!scenario) throw new Error(`${doc}: the worked scenario ${id} is gone`);
+
+  const text = std(spec);
+  const at = text.indexOf(`journey(\n  '${id}'`);
+  if (at < 0) throw new Error(`${spec}: no journey cites ${id}`);
+  const next = text.indexOf('\njourney(', at + 1);
+  const body = text.slice(at, next < 0 ? undefined : next);
+  const keys = [...body.matchAll(/^\s+(['"])((?:Given|When|Then|And|But) .+?)\1: async/gm)].map((m) => m[2]);
+  if (keys.join('\n') !== scenario.steps.join('\n')) {
+    throw new Error(`${spec}: the journey for ${id} no longer carries the clauses ${doc} holds`);
+  }
+
+  // The failure record is the comment directly above the journey (D-019).
+  const above = text.slice(0, at).trimEnd().split('\n');
+  const record = [];
+  while (above.length && above[above.length - 1].startsWith('//')) record.unshift(above.pop().replace(/^\/\/\s?/, ''));
+  if (!record.length) throw new Error(`${spec}: the journey for ${id} has no failure record above it`);
+
+  return {
+    id,
+    tagLine: scenario.tagLine,
+    title: scenario.title,
+    steps: scenario.steps,
+    record: record.join(' '),
+    doc: STD + doc,
+    spec: STD + spec,
+  };
+}
+
+/** The numbered obligations of the catalogue: each "### O<n>. <name>" heading. */
+function headings(text, file) {
+  const found = [...text.matchAll(/^### (O\d+)\. (.+)$/gm)].map((m) => ({ id: m[1], name: plain(m[2]) }));
+  if (!found.length) throw new Error(`${file}: the catalogue of obligations could not be read`);
+  return found;
+}
+
+/** The numbered rules an assistant is given: each paragraph that opens "**<n>. <rule>**". */
+function assistantRules(text) {
+  const found = text
+    .split(/\n{2,}/)
+    .filter((para) => /^\*\*\d+\. /.test(para))
+    .map((para) => lead(para.replace(/\s+/g, ' '), AGENTS));
+  if (!found.length) throw new Error(`${AGENTS}: the numbered rules could not be read`);
+  return found;
+}
 
 /** Build the whole model from the repository at `root`. Throws on anything that no longer matches. */
 export function buildModel(root) {
@@ -115,14 +232,8 @@ export function buildModel(root) {
     ([n, stage, artefact, gate]) => ({ n, stage, artefact, gate }),
   );
 
-  const skillDirs = readdirSync(join(root, 'agents/skills/claude-code'), { withFileTypes: true })
-    .filter((d) => d.isDirectory())
-    .map((d) => d.name)
-    .sort();
-
-  // Every command word the CLI's own usage text lists.
-  const usage = new Set([...read(BIN).matchAll(/^\s{2}criteria-review (\w+)/gm)].map((m) => m[1]));
-  if (!usage.has('generate')) throw new Error(`${BIN}: the usage text could not be read for its commands`);
+  const skillDirs = skillFolders(root);
+  const usage = commandWords(root);
 
   const tools = {};
   for (const s of stages) {
@@ -163,10 +274,39 @@ export function buildModel(root) {
   }
 
   const roles = '00-roles-and-ownership.md';
-  const repo = JSON.parse(read('package.json')).repository.url.replace(/^git\+/, '').replace(/\.git$/, '');
+  const pkg = JSON.parse(read('package.json'));
+  const repo = pkg.repository.url.replace(/^git\+/, '').replace(/\.git$/, '');
+  const node = /^>=(\d+)$/.exec(pkg.engines?.node ?? '');
+  if (!node) throw new Error('package.json: engines.node is no longer of the form ">=N"');
 
   return {
     source: repo + '/blob/main/',
+    // What the front page states about the package, read from the package itself so a
+    // release cannot leave the page naming the last one.
+    facts: {
+      name: pkg.name,
+      version: pkg.version,
+      standard: STANDARD_VERSION,
+      node: node[1],
+      licence: pkg.license,
+      dependencies: Object.keys(pkg.dependencies ?? {}).length,
+      repo,
+    },
+    example: exampleBinding(std),
+    // The rule lists the standard already holds as bold-led bullets, for the one-sheet poster.
+    writing: bullets(std('02-writing-acceptance-criteria.md'), '02-writing-acceptance-criteria.md', '## Writing the clauses').map((b) =>
+      lead(b, '02-writing-acceptance-criteria.md'),
+    ),
+    guarantees: bullets(std('04-playwright-journeys.md'), '04-playwright-journeys.md', 'What that makes structural').map((b) =>
+      lead(b, '04-playwright-journeys.md'),
+    ),
+    obligations: headings(std('06-engineering-obligations.md'), '06-engineering-obligations.md'),
+    notDone: bullets(std('08-definition-of-done.md'), '08-definition-of-done.md', '## What "done" is not').map((b) => {
+      const text = plain(b);
+      const title = firstSentence(text);
+      return { title: title.replace(/\.$/, ''), body: firstSentence(text.slice(title.length)) };
+    }),
+    assistantRules: assistantRules(read(AGENTS)),
     stages,
     tools,
     roles: table(std(roles), roles, 'stage', 'the product owner').map(([stage, owner, architect, team]) => ({
