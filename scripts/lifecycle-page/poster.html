@@ -88,7 +88,10 @@
   .router li:first-child { border-top: 0; }
   .router code { color: var(--c); white-space: nowrap; }
   .status code.verified { color: var(--ask); border-color: var(--ask); } .status code.accepted { color: var(--ok); border-color: var(--ok); }
-  .obs { columns: 2; column-gap: 12px; font-size: 12.5px; }
+  /* Two columns only while each can hold its longest word (110px a column). Between 1240px and
+     about 1500px the panel is too narrow for two, and a fixed count of 2 let "Idempotency" and
+     "Authorisation" run over the neighbouring column; there the list falls to one column. */
+  .obs { columns: 110px 2; column-gap: 12px; font-size: 12.5px; }
   .obs li { break-inside: avoid; padding-bottom: 3px; display: grid; grid-template-columns: 30px minmax(0, 1fr); }
   .obs code { color: var(--c); font-weight: 700; }
   .catches li { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 0 12px; padding: 4px 0; border-top: 1px solid var(--line); font-size: 12.5px; }
