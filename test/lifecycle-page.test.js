@@ -249,3 +249,14 @@ test('every page of the site links to every other page', () => {
     }
   }
 });
+
+test('the poster lays the obligations in two columns only where each has room for its words', () => {
+  // Guards: the obligations list going back to a fixed count of two columns. Between 1240px and
+  // about 1500px wide the panel is too narrow for two, and a fixed count let "Idempotency" and
+  // "Authorisation" run over the neighbouring column. This reads the rule's text, which is all a
+  // suite without a browser can do: it proves the rule states a least column width, and it does
+  // not prove how any browser lays the list out. That was read by eye at 1250, 1500 and 1720px.
+  const rule = /\.obs \{([^}]*)\}/.exec(renderPages(ROOT)[POSTER]);
+  assert.ok(rule, 'the poster has a rule for the obligations list');
+  assert.match(rule[1], /columns:\s*\d+px\s+2\s*;/);
+});

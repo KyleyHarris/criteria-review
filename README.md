@@ -110,12 +110,24 @@ seeking and fullscreen (`f`).
 
 ## Install
 
-No dependencies and no build step. Node 20+.
+No dependencies and no build step. Node 20+. The package is on npm as `criteria-review`.
+
+```bash
+npm install -g criteria-review            # puts `criteria-review` on your PATH
+npm install --save-dev criteria-review    # or pin it in one project
+```
+
+The commands below are written as `criteria-review`, which is the global install. With a copy
+pinned in a project, or with nothing installed at all, write `npx criteria-review` instead: it
+resolves the project's pinned copy first. A gate is the exception and must not use `npx`; see
+[`docs/standard/emit-contract.md`](docs/standard/emit-contract.md).
+
+To work on the tool itself, clone the repository and link it:
 
 ```bash
 git clone https://github.com/KyleyHarris/criteria-review.git
 cd criteria-review
-npm link          # puts `criteria-review` on your PATH
+npm link          # puts this clone's `criteria-review` on your PATH
 ```
 
 ## Use

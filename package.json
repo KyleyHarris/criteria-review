@@ -9,7 +9,7 @@
     "type": "git",
     "url": "git+https://github.com/KyleyHarris/criteria-review.git"
   },
-  "homepage": "https://github.com/KyleyHarris/criteria-review#readme",
+  "homepage": "https://kyleyharris.github.io/criteria-review/",
   "type": "module",
   "bin": {
     "criteria-review": "bin/criteria-review.js"
