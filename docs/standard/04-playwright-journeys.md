@@ -420,6 +420,17 @@ cast reaches a private member, whether a helper asserts, or whether a mutation r
 A clean result means these patterns are absent from what was added. It never means the tests
 are adequate, and a finding is a question for a person, not a verdict.
 
+**Where a linter reads types, it is the guard for casts.** The audit puts a cast as a question
+because it reads text. A linter that resolves types reads what the audit cannot: what a cast
+starts from and what it claims, including through a type alias. Set to fail in the test
+folders, its rules against unsafe assertions and against `any` stop the cast before review,
+where the audit can only ask about it afterwards. Such a linter fails every unsafe cast, the
+partial fixture along with the call to a private handler, so a project that turns it on has
+chosen to write its fixtures without casts. Where a project has made that choice, the linter is
+the guard and `cast-past-type` is the fallback, for the folders the linter does not cover and
+for a cast it was told to allow. Where it has not, the question stands and a reader answers
+it. This is a recommendation: the audit does not look at which linter a project runs.
+
 The size threshold for `large-file-growth` is 600 lines unless the project declares another:
 
 ```json

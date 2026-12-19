@@ -775,3 +775,44 @@ the catalogue of obligations, what done is not, and the numbered rules for an as
 Adding a rule to one of those lists adds it to the sheet with no other change.
 
 **Versioning.** Nothing a consumer relies on changes. The standard version does not move.
+
+---
+
+## D-023. A linter that reads types is the guard for casts, and the audit's question is the fallback
+
+**Decision.** Section 11 of `docs/standard/04-playwright-journeys.md` says that where a project
+runs a linter that resolves types over its test folders, with its rules against unsafe
+assertions and against `any` set to fail, that linter is the guard for casts and the audit's
+`cast-past-type` question is the fallback: for folders the linter does not cover, and for a
+cast the linter was told to allow. Where a project runs no such linter, the question stands
+as it did. It is written as a recommendation. The audit is unchanged and does not look at
+which linter a project runs.
+
+**Why.** The audit reads text, so it can only ask about a cast, and it asks after the line is
+written (D-017). A linter that resolves types knows what a cast starts from and what it
+claims, and it follows a local type alias, which is where D-017 found a type checker alone
+loses sight of a private member. Run over five casts, such a linter failed a cast through
+`unknown` to an inline shape, the same cast through a local alias, a cast to `any`, and a
+partial fixture cast to its full type, and passed the line with no cast. So it is a stronger
+guard than a question, and it is also a blunter one: it does not tell a fixture from a call
+to a private handler. A project that turns it on has chosen to write fixtures without casts.
+The standard says both halves, so the choice is made knowing its cost.
+
+**Alternatives weighed.**
+
+- *Say nothing.* Rejected: a project with such a linter answers the audit's question about
+  lines its build would already refuse, and a project without one is never told a guard
+  exists that fails where the audit only asks.
+- *Have the audit read the linter's settings and drop the question where the linter covers
+  it.* Rejected: it ties a tool with no dependencies to one linter's settings format, and a
+  question that goes silent because of a file elsewhere reads as a clean result. The question
+  costs little where the linter already holds the line, because nothing new is added to ask
+  about.
+- *Require a linter that reads types.* Rejected: the standard does not name a language, and a
+  rule the tool cannot check is a recommendation (D-015). It also reverses D-017 for every
+  consumer, which weighed failing every cast and refused it for the audit.
+- *Make `cast-past-type` a banned pattern under `--strict`.* Rejected in D-017 and not
+  reopened: most casts in test code shape a fixture. A project that wants them all refused
+  has a linter for that, which is what this entry says.
+
+**Versioning.** A recommendation. The standard version does not move (D-015).
